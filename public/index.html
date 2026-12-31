@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eclipse Inc Shared PC</title>
   <style>
+    #menu {z-index: 9999;}
     * { box-sizing: border-box; }
 
     body {
@@ -166,6 +167,21 @@
     #start { background: radial-gradient(circle at 50% 25%, #efe2ff, #7a45d1 45%, #1d0b55); border-color: #d9c4ff; }
     #start:hover { box-shadow: 0 0 10px 3px #c3a1ff; }
     #menu { background: rgba(55,30,110,.85); }
+    /* ===== App windows ===== */
+    .window {
+      position: fixed; display: flex; flex-direction: column;
+      width: min(640px, 94vw); height: min(440px, 72vh);
+      padding: 0 6px 6px; border-radius: 8px;
+      background: rgba(120,90,200,.75); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,.7); box-shadow: 0 8px 30px rgba(0,0,0,.6);
+    }
+    .bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 2px; color: white; text-shadow: 0 1px 3px black;
+      cursor: move; touch-action: none; user-select: none;
+    }
+    .bar button { border: 1px solid white; border-radius: 4px; background: #c8443a; color: white; cursor: pointer; padding: 2px 12px; }
+    .window iframe { flex: 1; border: 0; background: white; }
   </style>
 </head>
 <body>
@@ -182,8 +198,8 @@
     // One line per icon: an image, a name, and the page it opens.
     const icons = [
       { image: "icons/about.png",  name: "About Eclipse", link: "about.html" },
-      { image: "icons/art.png",    name: "Zeph",      link: "zeph.html" },
-      { image: "icons/github.png", name: "Warframe :))",   link: "https://www.warframe.com" },
+      { image: "icons/zeph.png",    name: "Zeph",      link: "zeph.html" },
+      { image: "icons/warframe.png", name: "Warframe :))",   link: "https://www.warframe.com" },
     ];
     // ===============================
 
@@ -219,6 +235,57 @@
     }
     updateClock();
     setInterval(updateClock, 1000);
+    // ===== App windows =====
+let top_z = 10;
+
+function openApp(item) {
+  const win = document.createElement("section");
+  win.className = "window";
+  const offset = (document.querySelectorAll(".window").length % 6) * 24;
+  win.style.left = 8 + offset + "px";
+  win.style.top = 30 + offset + "px";
+  win.style.zIndex = ++top_z;
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const close = document.createElement("button");
+  close.textContent = "✕";
+  close.setAttribute("aria-label", "Close");
+  close.onclick = () => win.remove();
+  bar.append(item.name, close);
+
+  const frame = document.createElement("iframe");
+  frame.src = item.link;
+  frame.title = item.name;
+  win.append(bar, frame);
+  document.body.append(win);
+
+  win.onpointerdown = () => win.style.zIndex = ++top_z;
+
+  // dragging by the title bar
+  bar.onpointerdown = (e) => {
+    if (e.target === close) return;
+    const x = e.clientX - win.offsetLeft;
+    const y = e.clientY - win.offsetTop;
+    bar.setPointerCapture(e.pointerId);
+    bar.onpointermove = (m) => {
+      win.style.left = Math.min(Math.max(m.clientX - x, -200), innerWidth - 80) + "px";
+      win.style.top = Math.min(Math.max(m.clientY - y, 0), innerHeight - 90) + "px";
+    };
+    bar.onpointerup = bar.onpointercancel = () => bar.onpointermove = null;
+  };
+}
+
+// your own pages open in a window; other websites open normally
+   document.addEventListener("click", (e) => {
+    const a = e.target.closest("#desktop a, #menu a");
+    if (!a) return;
+    menu.hidden = true;
+    const item = icons.find(i => i.link === a.getAttribute("href"));
+    if (!item || item.link.startsWith("http")) return;
+    e.preventDefault();
+    openApp(item);
+    });
   </script>
 </body>
 </html>
